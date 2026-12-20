@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swiggy Fuel prototype</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--ink:#1c1c1c;--mut:#6b6b6b;--line:#e6e6e3;--or:#fc8019;--ord:#c9600a;--gr:#1ba672;--soft:#fff1e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141414;--card:#1f1f1f;--ink:#f2f2f2;--mut:#a0a0a0;--line:#333;--soft:#3a2a1a;--ord:#ffa04d;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:430px;min-height:100vh;background:var(--bg);padding:14px 14px 90px}
+h1{font-size:23px;margin:6px 0 4px;letter-spacing:-.3px}h2{font-size:17px;margin:14px 0 8px}p{margin:0 0 8px;color:var(--mut);font-size:14px;line-height:1.45}
+.top{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--or);font-size:18px}.top small{color:var(--mut);font-weight:500;font-size:12px;margin-left:auto}
+.steps{display:flex;gap:4px;margin:10px 0}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--or)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.opt{cursor:pointer;display:flex;gap:10px;align-items:center}.opt.sel{border:2px solid var(--or);background:var(--soft)}
+.opt b{display:block;font-size:15px}.opt span{font-size:12.5px;color:var(--mut)}.ic{font-size:26px}.pr{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}
+.btn{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(402px,calc(100% - 28px));background:var(--or);color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.45}.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+.day{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
+.day b{width:34px}.slot{flex:1;font-size:12.5px;background:var(--bg);border-radius:8px;padding:6px 8px;cursor:pointer;line-height:1.35}
+.slot em{display:block;font-style:normal;color:var(--gr);font-weight:700;font-size:11.5px}
+.row{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}.row.t{font-weight:800;font-size:17px;border-top:1px solid var(--line);margin-top:4px;padding-top:9px}
+.save{color:var(--gr);font-weight:700}.chip{display:inline-block;background:var(--soft);color:var(--ord);border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700;margin:0 4px 4px 0}
+.track{display:flex;justify-content:space-between;margin:10px 0 4px}.track div{flex:1;text-align:center;font-size:11.5px;color:var(--mut)}.track div.on{color:var(--or);font-weight:700}.track div:before{content:"";display:block;height:6px;border-radius:3px;background:var(--line);margin:0 3px 5px}.track div.on:before{background:var(--or)}
+.mcp{font:12px ui-monospace,Menlo,monospace;background:var(--bg);border:1px dashed var(--or);border-radius:10px;padding:8px;color:var(--mut);line-height:1.6;margin-top:8px}.mcp b{color:var(--ord)}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;font-size:13px;z-index:9}
+</style></head><body><div class="app" id="app"></div>
+<script>
+const G={protein:{n:"High Protein",i:"💪",p:99,d:"Gym and lifting goals, 30g+ protein per meal"},bal:{n:"Balanced",i:"🥗",p:85,d:"Everyday home-style nutrition"},lean:{n:"Weight Loss",i:"🏃",p:92,d:"Lower calorie, high fibre"},veg:{n:"Budget Veg",i:"💰",p:69,d:"Simple veg meals at the lowest price"}};
+const D={protein:[["Paneer bhurji + 3 roti",34,520],["Soya chunk pulao + raita",30,480],["Rajma chawal + boiled egg",32,560],["Chicken curry + 2 roti",38,540],["Chana dal + paneer tikka",33,510]],
+bal:[["Dal tadka + rice + sabzi",18,560],["Aloo gobhi + 3 roti + dal",16,540],["Veg pulao + raita",12,480],["Kadhi chawal",13,520],["Chole + 2 roti + salad",17,550]],
+lean:[["Moong dal + 2 roti + salad",20,380],["Grilled paneer bowl",26,410],["Millet khichdi + curd",15,360],["Veg daliya + sprouts",16,340],["Oats chilla + curd",18,330]],
+veg:[["Dal rice + papad",14,500],["Aloo paratha + curd",11,520],["Rajma chawal",15,540],["Poha + sprouts",9,330],["Veg khichdi + achar",12,450]]};
+const P=[{n:"Sharma Ji Ki Rasoi",r:4.6,k:"0.8 km",t:"Home-style north Indian"},{n:"Amma's Tiffin Box",r:4.5,k:"1.2 km",t:"South Indian and millets"},{n:"Fit Dabba Kitchen",r:4.4,k:"1.5 km",t:"Macro-counted meals"}];
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let S={step:0,goal:null,meals:"both",part:0,plan:[],skip:{},fest:false,toast:""};
+const $=s=>document.getElementById(s);
+const per=()=>G[S.goal].p, mpd=()=>S.meals==="both"?2:1;
+function fill(){S.plan=DAYS.map((_,d)=>({L:(d*2)%5,D:(d*2+1)%5}))}
+function say(t){S.toast=t;draw();setTimeout(()=>{S.toast="";draw()},1800)}
+function bar(){return `<div class="top">Swiggy Fuel<small>Prototype</small></div><div class="steps">${[0,1,2,3,4].map(i=>`<i class="${i<=S.step?"on":""}"></i>`).join("")}</div>`}
+function mcp(lines){return `<div class="mcp"><b>Swiggy MCP (simulated calls)</b><br>${lines.join("<br>")}</div>`}
+function draw(){
+ const g=S.goal?G[S.goal]:null;let h=bar(),b="";
+ if(S.step==0){
+  h+=`<h1>Eat well. Pay less. Skip the mess.</h1><p>Pick your goal and we will plan your month with trusted home tiffin kitchens near your PG or hostel.</p><h2>What is your goal?</h2>`;
+  for(const k in G)h+=`<div class="card opt ${S.goal==k?"sel":""}" onclick="S.goal='${k}';draw()"><span class="ic">${G[k].i}</span><div><b>${G[k].n}</b><span>${G[k].d}</span></div><div class="pr">Rs ${G[k].p}<br><span>per meal</span></div></div>`;
+  h+=`<h2>Meals per day</h2><div style="display:flex;gap:8px">${[["lunch","Lunch"],["dinner","Dinner"],["both","Lunch + Dinner"]].map(m=>`<button class="ghost" style="flex:1;${S.meals==m[0]?"border:2px solid var(--or);color:var(--ord);font-weight:700":""}" onclick="S.meals='${m[0]}';draw()">${m[1]}</button>`).join("")}</div>`;
+  b=`<button class="btn" ${S.goal?"":"disabled"} onclick="S.step=1;draw()">Find tiffin kitchens near me</button>`;
+ }
+ if(S.step==1){
+  h+=`<h1>Kitchens near your PG</h1><p>Delivery to your hostel gate or PG entrance at a fixed time: lunch 1:00 PM, dinner 8:30 PM.</p>`;
+  P.forEach((p,i)=>h+=`<div class="card opt ${S.part==i?"sel":""}" onclick="S.part=${i};draw()"><span class="ic">🍱</span><div><b>${p.n}</b><span>${p.t} | ${p.k}</span></div><div class="pr">★ ${p.r}</div></div>`);
+  h+=mcp(["search_restaurants(area='near PG', type='tiffin')","get_menu(restaurant='"+P[S.part].n+"')"]);
+  b=`<button class="btn" onclick="fill();S.step=2;draw()">Build my week</button>`;
+ }
+ if(S.step==2){
+  h+=`<h1>Customize your week</h1><p>Tap any meal to swap it. The menu can change every week. Nutrition is shown for each meal.</p><div class="card">`;
+  S.plan.forEach((x,d)=>{h+=`<div class="day"><b>${DAYS[d]}</b>`;
+   if(S.meals!="dinner")h+=slot(d,"L");if(S.meals!="lunch")h+=slot(d,"D");h+=`</div>`});
+  h+=`</div><button class="ghost" onclick="S.fest=!S.fest;draw()">${S.fest?"Remove":"Add"} festival special (Christmas plum cake) on Sun</button>`;
+  b=`<button class="btn" onclick="S.step=3;draw()">See monthly price</button>`;
+ }
+ if(S.step==3){
+  const n=mpd()*26,full=n*per(),disc=Math.round(full*.1),tot=full-disc,mkt=n*180;
+  h+=`<h1>Your monthly plan</h1><div class="card"><b>${g.i} ${g.n}</b> from ${P[S.part].n}<br><span class="chip">${S.meals=="both"?"Lunch + Dinner":S.meals=="lunch"?"Lunch":"Dinner"}</span><span class="chip">26 days</span><span class="chip">Pause anytime</span></div>
+  <div class="card"><div class="row"><span>${n} meals x Rs ${per()}</span><span>Rs ${full}</span></div><div class="row save"><span>Monthly subscription discount (10%)</span><span>- Rs ${disc}</span></div><div class="row t"><span>Total per month</span><span>Rs ${tot}</span></div><p style="margin-top:6px">That is about Rs ${Math.round(tot/n)} per meal, compared with roughly Rs 180 when you order the same meals one by one (Rs ${mkt}). You save Rs ${mkt-tot} a month.</p></div>
+  ${mcp(["create_cart(items=weekly_plan, recurring=true)","apply_offer('STUDENT10')","place_order(address='Hostel Gate 2')"])}`;
+  b=`<button class="btn" onclick="S.step=4;draw();say('Subscription started')">Start subscription</button>`;
+ }
+ if(S.step==4){
+  const nx=DAYS.slice(0,3);
+  h+=`<h1>You are subscribed</h1><p>Today's lunch is on its way.</p><div class="card"><b>${D[S.goal][S.plan[0].L][0]}</b><p>${P[S.part].n} to Hostel Gate 2</p><div class="track"><div class="on">Confirmed</div><div class="on">Cooking</div><div class="on">Out for delivery</div><div>Delivered</div></div><p style="margin:6px 0 0"><b>Arriving 1:05 PM</b>, with a rider batch-delivering to your hostel.</p></div>
+  <h2>Next meals</h2><div class="card">`;
+  nx.forEach((d,i)=>{const k=i+1,sk=S.skip[k];h+=`<div class="day"><b>${DAYS[k]}</b><div class="slot" style="${sk?"opacity:.45;text-decoration:line-through":""}">${D[S.goal][S.plan[k].L][0]}</div><button class="ghost" onclick="S.skip[${k}]=!S.skip[${k}];draw();say('${sk?"Meal restored":"Skipped, credit added to next month"}')">${sk?"Undo":"Skip"}</button></div>`});
+  const sc=Object.values(S.skip).filter(Boolean).length;
+  h+=`</div><div class="card"><b>This week for your goal</b><p style="margin:4px 0 0">Average protein ${avg(1)} g and ${avg(2)} kcal per meal. Add protein bars or fruit from Instamart to this order?</p></div>${mcp(["track_order(order_id='SF-1042')","skip_delivery(day, credit=true)"+(sc?" x"+sc:"")])}`;
+  b=`<button class="btn" onclick="S.step=0;S.skip={};draw()">Start over</button>`;
+ }
+ $("app").innerHTML=h+b+(S.toast?`<div class="toast">${S.toast}</div>`:"");
+}
+function slot(d,k){const m=D[S.goal][S.plan[d][k]];return `<div class="slot" onclick="S.plan[${d}].${k}=(S.plan[${d}].${k}+1)%5;draw()">${k=="L"?"Lunch":"Dinner"}: ${m[0]}<em>${m[1]}g protein | ${m[2]} kcal</em></div>`}
+function avg(i){let s=0,c=0;S.plan.forEach(p=>["L","D"].forEach(k=>{if(S.meals=="both"||(S.meals=="lunch"&&k=="L")||(S.meals=="dinner"&&k=="D")){s+=D[S.goal][p[k]][i];c++}}));return Math.round(s/c)}
+draw();
+</script></body></html>
